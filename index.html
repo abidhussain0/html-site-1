@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Receipt Processor</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+            max-width: 720px;
+            width: 100%;
+            padding: 32px;
+            margin: auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 700;
+            color: #1a1a1a;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            font-size: 14px;
+            color: #6b7280;
+        }
+
+        .model-selection {
+            margin-bottom: 32px;
+        }
+
+        .model-selection h2 {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1a1a1a;
+            margin-bottom: 16px;
+        }
+
+        .model-options {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .model-option {
+            flex: 1;
+            padding: 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .model-option.selected {
+            border-color: #3b82f6;
+            background: #eff6ff;
+        }
+
+        .model-option:hover {
+            background: #f9fafb;
+        }
+
+        .model-option label {
+            font-size: 14px;
+            font-weight: 500;
+            color: #1a1a1a;
+            cursor: pointer;
+        }
+
+        .upload-area {
+            border: 2px dashed #d1d5db;
+            border-radius: 12px;
+            padding: 32px;
+            text-align: center;
+            background: #fafafa;
+            transition: all 0.2s ease;
+            margin-bottom: 24px;
+        }
+
+        .upload-area.disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .upload-area:hover:not(.disabled) {
+            border-color: #3b82f6;
+            background: #f0f6ff;
+        }
+
+        .upload-area.dragover {
+            border-color: #3b82f6;
+            background: #e6f0ff;
+        }
+
+        .upload-icon {
+            font-size: 32px;
+            color: #3b82f6;
+            margin-bottom: 8px;
+        }
+
+        .upload-text {
+            font-size: 16px;
+            font-weight: 500;
+            color: #1a1a1a;
+            margin-bottom: 4px;
+        }
+
+        .upload-hint {
+            font-size: 12px;
+            color: #6b7280;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .preview-container {
+            margin: 24px 0;
+            display: none;
+        }
+
+        .preview-image {
+            width: 100%;
+            max-height: 320px;
+            object-fit: contain;
+            border-radius: 8px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .file-info {
+            margin-top: 12px;
+            padding: 12px;
+            background: #f9fafb;
+            border-radius: 8px;
+            font-size: 14px;
+            color: #4b5563;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #2563eb;
+            transform: translateY(-1px);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: #f3f4f6;
+            color: #1a1a1a;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: #e5e7eb;
+        }
+
+        .results {
+            margin-top: 32px;
+            display: none;
+        }
+
+        .result-card {
+            background: #f9fafb;
+            border-radius: 8px;
+            padding: 20px;
+        }
+
+        .result-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1a1a1a;
+            margin-bottom: 16px;
+        }
+
+        .result-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .result-row:last-child {
+            border-bottom: none;
+        }
+
+        .result-label {
+            font-weight: 500;
+            color: #4b5563;
+        }
+
+        .result-value {
+            color: #1a1a1a;
+            text-align: right;
+        }
+
+        .confidence {
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .confidence-high {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        .confidence-medium {
+            background: #fef9c3;
+            color: #a16207;
+        }
+
+        .confidence-low {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .overlay.active {
+            display: flex;
+        }
+
+        .overlay-content {
+            background: white;
+            padding: 32px;
+            border-radius: 12px;
+            text-align: center;
+            max-width: 360px;
+            width: 90%;
+        }
+
+        .spinner {
+            border: 4px solid #f3f4f6;
+            border-top: 4px solid #3b82f6;
+            border-radius: 50%;
+            width: 48px;
+            height: 48px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 16px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .overlay-text {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1a1a1a;
+            margin-bottom: 8px;
+        }
+
+        .overlay-subtext {
+            font-size: 14px;
+            color: #6b7280;
+        }
+
+        .timer {
+            font-size: 20px;
+            font-weight: 600;
+            color: #3b82f6;
+            margin-top: 12px;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: #1f2937;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            display: none;
+            z-index: 2000;
+            animation: slideIn 0.3s ease;
+            max-width: 320px;
+        }
+
+        .toast.show {
+            display: block;
+        }
+
+        .toast.error {
+            background: #ef4444;
+        }
+
+        .toast.success {
+            background: #22c55e;
+        }
+
+        .toast.warning {
+            background: #f59e0b;
+            color: #1f2937;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .debug-log {
+            margin-top: 24px;
+            background: #1f2937;
+            color: #d1d5db;
+            padding: 16px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+            display: none;
+        }
+
+        .debug-log.show {
+            display: block;
+        }
+
+        .log-entry {
+            margin-bottom: 4px;
+        }
+
+        .log-error {
+            color: #f87171;
+        }
+
+        .log-success {
+            color: #34d399;
+        }
+
+        .log-info {
+            color: #60a5fa;
+        }
+
+        @media (max-width: 640px) {
+            .container {
+                padding: 16px;
+            }
+
+            .header h1 {
+                font-size: 20px;
+            }
+
+            .model-options {
+                flex-direction: column;
+            }
+
+            .upload-area {
+                padding: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Receipt Processor</h1>
+            <p>Upload your receipt to extract information automatically</p>
+        </div>
+
+        <div class="model-selection">
+            <h2>Select Processing Mode</h2>
+            <div class="model-options">
+                <div class="model-option" data-model="tuned">
+                    <input type="radio" name="model" id="tuned" value="tuned">
+                    <label for="tuned">Tuned Model</label>
+                </div>
+                <div class="model-option" data-model="baseline">
+                    <input type="radio" name="model" id="baseline" value="baseline">
+                    <label for="baseline">Baseline Model</label>
+                </div>
+            </div>
+        </div>
+
+        <div class="upload-area disabled" id="uploadArea">
+            <div class="upload-icon">📤</div>
+            <div class="upload-text">Click to upload or drag and drop</div>
+            <div class="upload-hint">Maximum file size: 400 KB recommended | JPEG format recommended</div>
+        </div>
+
+        <input type="file" id="fileInput" accept="image/jpeg,image/jpg,image/png">
+
+        <div class="preview-container" id="previewContainer">
+            <img id="previewImage" class="preview-image" alt="Receipt preview">
+            <div class="file-info" id="fileInfo"></div>
+        </div>
+
+        <button class="btn btn-primary" id="processBtn" disabled>Process Receipt</button>
+        <button class="btn btn-secondary" id="resetBtn" style="display: none;">Upload Another Receipt</button>
+
+        <div class="results" id="results">
+            <div class="result-card">
+                <div class="result-title">Extracted Information</div>
+                <div class="result-row">
+                    <span class="result-label">Store Name:</span>
+                    <span class="result-value" id="storeName">-</span>
+                </div>
+                <div class="result-row">
+                    <span class="result-label">Confidence:</span>
+                    <span class="result-value" id="storeConfidence">-</span>
+                </div>
+                <div class="result-row">
+                    <span class="result-label">Date:</span>
+                    <span class="result-value" id="receiptDate">-</span>
+                </div>
+                <div class="result-row">
+                    <span class="result-label">Total Amount:</span>
+                    <span class="result-value" id="totalAmount">-</span>
+                </div>
+                <div class="result-row">
+                    <span class="result-label">Processing Time:</span>
+                    <span class="result-value" id="processingTime">-</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="debug-log" id="debugLog"></div>
+    </div>
+
+    <div class="overlay" id="overlay">
+        <div class="overlay-content">
+            <div class="spinner"></div>
+            <div class="overlay-text">Processing Receipt...</div>
+            <div class="overlay-subtext">Please wait while we extract the information</div>
+            <div class="timer" id="timer">0.0s</div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const CONFIG = {
+            SUPABASE_URL: 'https://miomghplfmksvrpdbcah.supabase.co',
+            SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1pb21naHBsZm1rc3ZycGRiY2FoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTUwMTg4NzcsImV4cCI6MjA3MDU5NDg3N30.2eR5vDp1gqhOgDQziG7sCyJW_Ru3b2wOYIrBHeja0Rw',
+            ACCOUNT_ID: 'a8c500ed-2321-4004-a0a1-8dca55c9ca78',
+            MAX_FILE_SIZE: 400 * 1024,
+            TIMEOUT_MS: 70000
+        };
+
+        let selectedFile = null;
+        let uploadData = null;
+        let timerInterval = null;
+        let selectedModel = null;
+
+        const elements = {
+            uploadArea: document.getElementById('uploadArea'),
+            fileInput: document.getElementById('fileInput'),
+            previewContainer: document.getElementById('previewContainer'),
+            previewImage: document.getElementById('previewImage'),
+            fileInfo: document.getElementById('fileInfo'),
+            processBtn: document.getElementById('processBtn'),
+            resetBtn: document.getElementById('resetBtn'),
+            results: document.getElementById('results'),
+            overlay: document.getElementById('overlay'),
+            timer: document.getElementById('timer'),
+            toast: document.getElementById('toast'),
+            debugLog: document.getElementById('debugLog'),
+            modelOptions: document.querySelectorAll('.model-option')
+        };
+
+        // Model selection
+        elements.modelOptions.forEach(option => {
+            option.addEventListener('click', () => {
+                if (selectedFile) return; // Prevent changing model after file selection
+                elements.modelOptions.forEach(opt => opt.classList.remove('selected'));
+                option.classList.add('selected');
+                selectedModel = option.dataset.model;
+                elements.uploadArea.classList.remove('disabled');
+                document.getElementById(option.dataset.model).checked = true;
+                showToast(`Selected ${selectedModel} model`, 'success');
+            });
+        });
+
+        // Upload area click
+        elements.uploadArea.addEventListener('click', () => {
+            if (!selectedModel) {
+                showToast('Please select a model first', 'warning');
+                return;
+            }
+            elements.fileInput.click();
+        });
+
+        // Drag and drop
+        elements.uploadArea.addEventListener('dragover', (e) => {
+            if (!selectedModel) return;
+            e.preventDefault();
+            elements.uploadArea.classList.add('dragover');
+        });
+
+        elements.uploadArea.addEventListener('dragleave', () => {
+            elements.uploadArea.classList.remove('dragover');
+        });
+
+        elements.uploadArea.addEventListener('drop', (e) => {
+            if (!selectedModel) {
+                showToast('Please select a model first', 'warning');
+                return;
+            }
+            e.preventDefault();
+            elements.uploadArea.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if (file) handleFileSelect(file);
+        });
+
+        // File input change
+        elements.fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) handleFileSelect(file);
+        });
+
+        // Process button
+        elements.processBtn.addEventListener('click', processReceipt);
+
+        // Reset button
+        elements.resetBtn.addEventListener('click', resetForm);
+
+        function handleFileSelect(file) {
+            if (!selectedModel) {
+                showToast('Please select a model first', 'warning');
+                return;
+            }
+
+            if (!file.type.match('image.*')) {
+                showToast('Please select an image file', 'error');
+                return;
+            }
+
+            if (file.size > CONFIG.MAX_FILE_SIZE) {
+                showToast(`File size exceeds recommended 400 KB (${(file.size / 1024).toFixed(0)} KB)`, 'warning');
+            }
+
+            selectedFile = file;
+            logDebug(`📄 File selected: ${file.name} (${(file.size / 1024).toFixed(2)} KB)`, 'info');
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                elements.previewImage.src = e.target.result;
+                elements.previewContainer.style.display = 'block';
+                elements.fileInfo.textContent = `${file.name} (${(file.size / 1024).toFixed(2)} KB)`;
+                elements.processBtn.disabled = false;
+                elements.results.style.display = 'none';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function processReceipt() {
+            if (!selectedFile || !selectedModel) return;
+
+            showOverlay();
+            startTimer();
+            logDebug(`🚀 Starting receipt processing with ${selectedModel} model...`, 'info');
+
+            try {
+                // Step 1: Get presigned URL
+                logDebug('📋 Step 1: Requesting presigned URL...', 'info');
+                
+                const presignPayload = {
+                    account_id: CONFIG.ACCOUNT_ID,
+                    filename: selectedFile.name,
+                    mime_type: selectedFile.type,
+                    model: selectedModel
+                };
+                
+                logDebug(`Request: ${JSON.stringify(presignPayload)}`, 'info');
+
+                const presignResponse = await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/presign-upload`, {
+                    method: 'POST',
+                    mode: 'cors',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${CONFIG.SUPABASE_ANON_KEY}`
+                    },
+                    body: JSON.stringify(presignPayload)
+                }).catch(err => {
+                    logDebug(`❌ Network error at presign: ${err.message}`, 'error');
+                    throw new Error('Cannot connect to server. Check your internet connection or CORS settings.');
+                });
+
+                logDebug(`✓ Presign response status: ${presignResponse.status}`, presignResponse.ok ? 'success' : 'error');
+
+                if (!presignResponse.ok) {
+                    const errorText = await presignResponse.text();
+                    logDebug(`Error response: ${errorText}`, 'error');
+                    throw new Error(`Failed to get upload URL (${presignResponse.status}): ${errorText}`);
+                }
+
+                uploadData = await presignResponse.json();
+                logDebug(`✅ Presign successful! Receipt ID: ${uploadData.receipt_id}`, 'success');
+
+                // Step 2: Upload file
+                logDebug('📤 Step 2: Uploading file to storage...', 'info');
+                
+                const uploadResponse = await fetch(uploadData.upload_url, {
+                    method: 'PUT',
+                    mode: 'cors',
+                    body: selectedFile,
+                    headers: {
+                        'Content-Type': selectedFile.type,
+                        'x-ms-blob-type': 'BlockBlob'
+                    }
+                }).catch(err => {
+                    logDebug(`❌ Network error at upload: ${err.message}`, 'error');
+                    throw new Error('Failed to upload file to storage.');
+                });
+
+                logDebug(`✓ Upload response status: ${uploadResponse.status}`, uploadResponse.ok ? 'success' : 'error');
+
+                if (!uploadResponse.ok) {
+                    const errorText = await uploadResponse.text();
+                    logDebug(`Upload error: ${errorText}`, 'error');
+                    throw new Error(`Failed to upload file (${uploadResponse.status})`);
+                }
+
+                logDebug('✅ Upload successful!', 'success');
+
+                // Step 3: Process receipt
+                logDebug('🔍 Step 3: Processing receipt with OCR...', 'info');
+                
+                const processPayload = {
+                    receipt_id: uploadData.receipt_id,
+                    image_path: uploadData.path,
+                    account_id: CONFIG.ACCOUNT_ID,
+                    model: selectedModel
+                };
+                
+                logDebug(`Request: ${JSON.stringify(processPayload)}`, 'info');
+
+                const processResponse = await Promise.race([
+                    fetch(`${CONFIG.SUPABASE_URL}/functions/v1/process-receipt`, {
+                        method: 'POST',
+                        mode: 'cors',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${CONFIG.SUPABASE_ANON_KEY}`
+                        },
+                        body: JSON.stringify(processPayload)
+                    }).catch(err => {
+                        logDebug(`❌ Network error at process: ${err.message}`, 'error');
+                        throw new Error('Failed to connect to processing service.');
+                    }),
+                    new Promise((_, reject) => 
+                        setTimeout(() => reject(new Error('timeout')), CONFIG.TIMEOUT_MS)
+                    )
+                ]);
+
+                logDebug(`✓ Process response status: ${processResponse.status}`, processResponse.ok ? 'success' : 'error');
+
+                if (!processResponse.ok) {
+                    const errorText = await processResponse.text();
+                    logDebug(`Process error: ${errorText}`, 'error');
+                    throw new Error(`Failed to process receipt (${processResponse.status}): ${errorText}`);
+                }
+
+                const result = await processResponse.json();
+                logDebug(`✅ Processing complete! Result: ${JSON.stringify(result)}`, 'success');
+                
+                stopTimer();
+                hideOverlay();
+                displayResults(result);
+                showToast('Receipt processed successfully!', 'success');
+
+            } catch (error) {
+                stopTimer();
+                hideOverlay();
+                
+                if (error.message === 'timeout') {
+                    logDebug('⏱️ Request timeout after 20 seconds', 'error');
+                    showToast('Processing is taking longer than expected. We\'ll continue in the background.', 'warning');
+                } else {
+                    logDebug(`❌ Processing failed: ${error.message}`, 'error');
+                    showToast(`Error: ${error.message}`, 'error');
+                }
+            }
+        }
+
+        function displayResults(result) {
+            if (result.success && result.fields) {
+                const { fields, processing_time_ms } = result;
+                
+                document.getElementById('storeName').textContent = fields.store_name || 'N/A';
+                
+                const confidenceValue = fields.store_confidence || 0;
+                const confidencePercent = (confidenceValue * 100).toFixed(1);
+                let confidenceClass = 'confidence-low';
+                if (confidenceValue >= 0.9) confidenceClass = 'confidence-high';
+                else if (confidenceValue >= 0.7) confidenceClass = 'confidence-medium';
+                
+                document.getElementById('storeConfidence').innerHTML = 
+                    `<span class="confidence ${confidenceClass}">${confidencePercent}%</span>`;
+                
+                document.getElementById('receiptDate').textContent = fields.date || 'N/A';
+                document.getElementById('totalAmount').textContent = 
+                    fields.total_amount ? `$${fields.total_amount.toFixed(2)}` : 'N/A';
+                document.getElementById('processingTime').textContent = 
+                    `${(processing_time_ms / 1000).toFixed(2)}s`;
+
+                elements.results.style.display = 'block';
+                elements.processBtn.style.display = 'none';
+                elements.resetBtn.style.display = 'block';
+            }
+        }
+
+        function resetForm() {
+            selectedFile = null;
+            uploadData = null;
+            selectedModel = null;
+            elements.fileInput.value = '';
+            elements.previewContainer.style.display = 'none';
+            elements.results.style.display = 'none';
+            elements.processBtn.disabled = true;
+            elements.processBtn.style.display = 'block';
+            elements.resetBtn.style.display = 'none';
+            elements.uploadArea.classList.add('disabled');
+            elements.modelOptions.forEach(opt => opt.classList.remove('selected'));
+            document.querySelectorAll('input[name="model"]').forEach(input => input.checked = false);
+            logDebug('🔄 Form reset', 'info');
+        }
+
+        function showOverlay() {
+            elements.overlay.classList.add('active');
+        }
+
+        function hideOverlay() {
+            elements.overlay.classList.remove('active');
+        }
+
+        function startTimer() {
+            let startTime = Date.now();
+            timerInterval = setInterval(() => {
+                const elapsed = (Date.now() - startTime) / 1000;
+                elements.timer.textContent = `${elapsed.toFixed(1)}s`;
+            }, 100);
+        }
+
+        function stopTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+
+        function showToast(message, type = 'info') {
+            elements.toast.textContent = message;
+            elements.toast.className = `toast ${type} show`;
+            setTimeout(() => {
+                elements.toast.classList.remove('show');
+            }, 5000);
+        }
+
+        function logDebug(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = document.createElement('div');
+            logEntry.className = `log-entry log-${type}`;
+            logEntry.textContent = `[${timestamp}] ${message}`;
+            elements.debugLog.appendChild(logEntry);
+            elements.debugLog.classList.add('show');
+            elements.debugLog.scrollTop = elements.debugLog.scrollHeight;
+            console.log(message);
+        }
+    </script>
+</body>
+</html>
